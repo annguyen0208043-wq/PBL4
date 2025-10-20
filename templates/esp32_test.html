@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32-CAM Test - Currency Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 25px;
+        }
+
+        .video-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .stream-container {
+            position: relative;
+            width: 100%;
+            background: black;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        #stream {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+        }
+
+        .status-badge.connected {
+            background: rgba(40, 167, 69, 0.9);
+        }
+
+        .status-badge.disconnected {
+            background: rgba(220, 53, 69, 0.9);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(235, 51, 73, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .info-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .config-group {
+            margin-bottom: 20px;
+        }
+
+        .config-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .config-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+        }
+
+        .config-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .result-card {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-card.success {
+            border-left-color: #28a745;
+        }
+
+        .result-card.error {
+            border-left-color: #dc3545;
+        }
+
+        .result-card.warning {
+            border-left-color: #ffc107;
+        }
+
+        .result-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+        }
+
+        .result-details {
+            font-size: 0.9em;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .logs {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .log-time {
+            color: #858585;
+        }
+
+        .log-success {
+            color: #4ec9b0;
+        }
+
+        .log-error {
+            color: #f48771;
+        }
+
+        .log-info {
+            color: #9cdcfe;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, .3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 ESP32-CAM Currency Detection</h1>
+            <p>Test endpoint /capture_upload - Nhận diện tiền tự động</p>
+        </div>
+        <div class="content">
+            <div class="video-section">
+                <div class="stream-container">
+                    <img id="stream" src="" alt="Camera Stream">
+                    <div class="status-badge disconnected" id="streamStatus">⚫ Disconnected</div>
+                </div>
+                <div class="controls">
+                    <button class="btn-primary" onclick="connectStream()" id="btnConnect">📹 Kết nối Camera</button>
+                    <button class="btn-success" onclick="captureAndDetect()" id="btnCapture" disabled>📸 Chụp & Nhận
+                        diện</button>
+                    <button class="btn-danger" onclick="stopStream()" id="btnStop" disabled>⏹️ Dừng Stream</button>
+                </div>
+            </div>
+            <div class="info-section">
+                <div class="config-group">
+                    <label for="esp32IP">🌐 ESP32-CAM IP:</label>
+                    <input type="text" id="esp32IP" value="10.163.100.141" placeholder="192.168.1.100">
+                </div>
+                <div class="config-group">
+                    <label for="flaskURL">🖥️ Flask Server URL:</label>
+                    <input type="text" id="flaskURL" value="http://10.163.100.45:5000/detect"
+                        placeholder="http://localhost:5000/detect">
+                </div>
+                <div id="resultContainer"></div>
+                <h3 style="margin: 20px 0 10px 0;">📋 Logs</h3>
+                <div class="logs" id="logs"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let streamConnected = false;
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const time = new Date().toLocaleTimeString();
+            const logClass = type === 'error' ? 'log-error' : type === 'success' ? 'log-success' : 'log-info';
+            logs.innerHTML += `<div class="log-entry"><span class="log-time">[${time}]</span> <span class="${logClass}">${message}</span></div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+        function connectStream() {
+            const esp32IP = document.getElementById('esp32IP').value;
+            const streamImg = document.getElementById('stream');
+            const statusBadge = document.getElementById('streamStatus');
+            if (!esp32IP) { alert('⚠️ Vui lòng nhập IP của ESP32-CAM!'); return; }
+            streamImg.src = `http://${esp32IP}:81/stream`;
+            streamImg.onload = () => {
+                streamConnected = true;
+                statusBadge.textContent = '🟢 Connected';
+                statusBadge.className = 'status-badge connected';
+                document.getElementById('btnConnect').disabled = true;
+                document.getElementById('btnCapture').disabled = false;
+                document.getElementById('btnStop').disabled = false;
+                log('✅ Đã kết nối stream thành công!', 'success');
+            };
+            streamImg.onerror = () => {
+                streamConnected = false;
+                statusBadge.textContent = '⚫ Disconnected';
+                statusBadge.className = 'status-badge disconnected';
+                log('❌ Không thể kết nối stream. Kiểm tra IP và mạng!', 'error');
+            };
+            log(`🔄 Đang kết nối tới http://${esp32IP}:81/stream ...`, 'info');
+        }
+        function stopStream() {
+            const streamImg = document.getElementById('stream');
+            const statusBadge = document.getElementById('streamStatus');
+            streamImg.src = '';
+            streamConnected = false;
+            statusBadge.textContent = '⚫ Disconnected';
+            statusBadge.className = 'status-badge disconnected';
+            document.getElementById('btnConnect').disabled = false;
+            document.getElementById('btnCapture').disabled = true;
+            document.getElementById('btnStop').disabled = true;
+            log('⏹️ Đã dừng stream.', 'info');
+        }
+        async function captureAndDetect() {
+            const btnCapture = document.getElementById('btnCapture');
+            const esp32IP = document.getElementById('esp32IP').value;
+            const flaskURL = document.getElementById('flaskURL').value;
+            const resultContainer = document.getElementById('resultContainer');
+            if (!streamConnected) { alert('⚠️ Vui lòng kết nối camera trước!'); return; }
+            btnCapture.disabled = true;
+            btnCapture.innerHTML = '<span class="spinner"></span> Đang xử lý...';
+            log('📸 Bắt đầu chụp và gửi lên server...', 'info');
+            try {
+                const uploadURL = `http://${esp32IP}/capture_upload?url=${encodeURIComponent(flaskURL)}`;
+                log(`🚀 GET ${uploadURL}`, 'info');
+                const response = await fetch(uploadURL);
+                if (!response.ok) { throw new Error(`HTTP ${response.status}: ${response.statusText}`); }
+                const result = await response.json();
+                log('✅ Nhận được kết quả từ server!', 'success');
+                displayResult(result);
+            } catch (error) {
+                log(`❌ Lỗi: ${error.message}`, 'error');
+                resultContainer.innerHTML = `<div class="result-card error"><div class="result-title">❌ Lỗi kết nối</div><div class="result-details">${error.message}</div></div>`;
+            } finally {
+                btnCapture.disabled = false;
+                btnCapture.innerHTML = '📸 Chụp & Nhận diện';
+            }
+        }
+        function displayResult(result) {
+            const resultContainer = document.getElementById('resultContainer');
+            let cardClass = 'result-card';
+            let icon = '📊';
+            let title = 'Kết quả nhận diện';
+            if (result.status === 'SUCCESS') {
+                cardClass += ' success';
+                icon = '✅';
+                title = 'Phát hiện tiền!';
+            } else if (result.status === 'NO_DETECTION') {
+                cardClass += ' warning';
+                icon = '⚠️';
+                title = 'Không phát hiện tiền';
+            } else {
+                cardClass += ' error';
+                icon = '❌';
+                title = 'Lỗi xử lý';
+            }
+            let details = '';
+            if (result.status === 'SUCCESS') {
+                details = `<strong>Mệnh giá:</strong> ${result.denomination} VNĐ<br><strong>Độ tin cậy:</strong> ${(result.confidence * 100).toFixed(2)}%<br><strong>Bounding box:</strong> ${JSON.stringify(result.bbox)}<br><strong>Ảnh đã lưu:</strong> ${result.saved_image}<br><strong>Thời gian:</strong> ${result.timestamp}`;
+                log(`✅ SUCCESS: Detected ${result.denomination} VNĐ (${(result.confidence * 100).toFixed(1)}%)`, 'success');
+            } else if (result.status === 'NO_DETECTION') {
+                details = `Không phát hiện tiền trong ảnh.<br><strong>Thời gian:</strong> ${result.timestamp}`;
+                log(`⚠️ NO_DETECTION: Không phát hiện tiền`, 'info');
+            } else {
+                details = `<strong>Code:</strong> ${result.code || 'N/A'}<br><strong>Chi tiết:</strong> ${result.message || 'Unknown error'}`;
+                log(`❌ ERROR: ${result.message || result.status}`, 'error');
+            }
+            resultContainer.innerHTML = `<div class="${cardClass}"><div class="result-title">${icon} ${title}</div><div class="result-details">${details}</div></div>`;
+        }
+        window.addEventListener('load', () => { log('🚀 Trang đã tải xong. Sẵn sàng!', 'success'); });
+    </script>
+</body>
+
+</html>

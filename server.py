@@ -22,7 +22,7 @@ CAPTURES_DIR = os.path.join(BASE_DIR, "captures")
 os.makedirs(CAPTURES_DIR, exist_ok=True)
 
 # Cấu hình Backend (Thay đổi URL và API key của bạn)
-BACKEND_URL = "http://localhost:3000" 
+# BACKEND_URL = "http://localhost:3000" 
 BACKEND_URL = None # URL Backend API
 BACKEND_API_KEY = None  # API key nếu có, để None nếu không cần
 
@@ -139,6 +139,12 @@ def health_check():
 def index():
     """Trang web interface"""
     return render_template("index.html")
+
+
+@app.route("/esp32_test", methods=["GET"])
+def esp32_test():
+    """Trang test ESP32-CAM với capture_upload endpoint"""
+    return render_template("esp32_test.html")
 
 
 if __name__ == "__main__":
